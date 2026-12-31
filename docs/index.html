@@ -806,6 +806,7 @@
       const container = $("viewContainer");
       const table = container.querySelector("table");
       if (!table || viewMode !== "table") return;
+      container.style.overflowX = "auto";
       table.style.transform = "";
       table.style.transformOrigin = "";
       table.style.width = "";
@@ -820,13 +821,17 @@
       table.style.width = "";
       table.style.tableLayout = "";
       table.style.whiteSpace = "";
-      const scale = intrinsicWidth > availableWidth ? Math.max(0.35, availableWidth / intrinsicWidth) : 1;
+      const fittedScale = availableWidth / intrinsicWidth;
+      const scale = intrinsicWidth > availableWidth && fittedScale >= 0.72
+        ? fittedScale
+        : 1;
       if (scale >= 1) return;
       table.style.width = `${100 / scale}%`;
       table.style.tableLayout = "fixed";
       table.style.transform = `scale(${scale})`;
       table.style.transformOrigin = "top left";
       table.style.marginBottom = `${table.offsetHeight * (scale - 1)}px`;
+      container.style.overflowX = "hidden";
     }
 
     function setupAutoLoad() {
