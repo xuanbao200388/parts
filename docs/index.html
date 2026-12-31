@@ -83,7 +83,7 @@
       border-radius: 10px;
       background: var(--surface);
       color: var(--text);
-      font-size: 16px; /* Tránh iOS Safari tự zoom khi focus */
+      font-size: 16px;
     }
     input:focus, select:focus {
       outline: 2px solid rgba(15, 76, 129, .22);
@@ -127,7 +127,7 @@
     .seg button { border: none; border-radius: 0; min-height: 36px; padding: 0 12px; font-size: 12.5px; }
     .seg button.active { background: var(--primary); color: #fff; }
 
-    /* Column Customizer Popover/Sheet */
+    /* Column Customizer */
     .col-panel {
       display: none;
       background: var(--surface);
@@ -193,10 +193,49 @@
     .stock-ok { color: var(--ok-text); font-weight: 700; }
     .stock-zero { color: var(--muted); }
 
+    /* Mobile compact stock list (iPhone mode) */
+    .mobile-stock-list { display: none; }
+    .m-row {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .m-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .m-desc {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      margin-top: 4px;
+      color: var(--text);
+    }
+    .m-stock-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .m-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .m-chip.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .m-chip.zero { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+
     /* Pager */
     .pager { display: flex; justify-content: center; margin-top: 14px; }
 
-    /* Dialog / Bottom Sheet on iPhone */
+    /* Dialog */
     dialog {
       border: 1px solid var(--line); border-radius: 14px;
       max-width: 720px; width: 94%; padding: 0;
@@ -228,25 +267,28 @@
       .filters { grid-template-columns: 1fr 1fr 1fr; }
       .filters .search-wrap { grid-column: 1 / -1; }
     }
+
+    /* Chế độ tối giản cho iPhone / màn hình nhỏ: chỉ tìm kiếm + tồn kho */
     @media (max-width: 700px) {
       h1 { font-size: 16px; }
-      .kpi-grid {
-        display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px;
-        scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+      .status-group, .kpi-grid, .toolbar-right, .col-panel, .filters .collapsible-filter, .filter-drawer-toggle {
+        display: none !important;
       }
-      .kpi { flex: 0 0 152px; scroll-snap-align: start; padding: 10px 12px; }
-      .kpi-value { font-size: 18px; }
-
-      .filter-drawer-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
       .filters {
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        grid-template-columns: 1fr;
         margin-top: 8px;
       }
-      .search-wrap { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
-      .filters.collapsed .collapsible-filter { display: none; }
-
-      .table-wrap { max-height: 62vh; }
+      .search-wrap { grid-column: 1 / -1; }
+      .toolbar {
+        margin-bottom: 8px;
+        font-size: 12px;
+      }
+      .table-wrap, .grid { display: none !important; }
+      .mobile-stock-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
       dialog {
         width: 100%; max-width: 100%; margin: auto 0 0 0;
         border-radius: 18px 18px 0 0;
@@ -273,7 +315,7 @@
 
       <div class="filters collapsed" id="filtersBar">
         <div class="search-wrap">
-          <input id="q" type="search" placeholder="Tìm Code, P/N, tên VI/EN, hãng, Line/Máy..." autocomplete="off" />
+          <input id="q" type="search" placeholder="Tìm Item Code, P/N, tên VI/EN, hãng, Line/Máy..." autocomplete="off" />
           <button id="btnToggleFilters" class="filter-drawer-toggle" type="button" aria-expanded="false">Bộ lọc</button>
         </div>
         <select id="fLine" class="collapsible-filter"><option value="">Tất cả Asset Line</option></select>
@@ -340,6 +382,7 @@
     </section>
 
     <div id="viewContainer" class="table-wrap"></div>
+    <div id="mobileStockList" class="mobile-stock-list"></div>
 
     <div class="pager" id="pager" hidden>
       <button id="btnMore" type="button">Xem thêm vật tư</button>
@@ -365,6 +408,7 @@
   <script>
     const PAGE_SIZE = 100;
     const COL_STORAGE_KEY = "qnp_parts_visible_cols_v1";
+    const MOBILE_BREAKPOINT = 700;
 
     const TABLE_COLUMNS = [
       { key: "code", label: "Item Code", defaultOn: true, align: "left" },
@@ -388,6 +432,7 @@
     const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
     const getLine = (it) => String(it["Asset Line Description"] ?? it["SPVB Spare Production line"] ?? "").trim();
     const getMachine = (it) => String(it["Asset Machine Description"] ?? it["SPVB Spare Part Machine"] ?? "").trim();
+    const isMobileView = () => window.innerWidth <= MOBILE_BREAKPOINT;
 
     let ITEMS = [], FILTERED = [], visibleCount = PAGE_SIZE;
     let onlyStock = false, viewMode = "table", activeItem = null;
@@ -515,16 +560,17 @@
 
     function applyFilterAndSort() {
       const kw = fold($("q").value.trim());
-      const line = $("fLine").value;
-      const machine = $("fMachine").value;
-      const em = $("fEM").value;
-      const sortBy = $("sortBy").value;
+      const mobile = isMobileView();
+      const line = mobile ? "" : $("fLine").value;
+      const machine = mobile ? "" : $("fMachine").value;
+      const em = mobile ? "" : $("fEM").value;
+      const sortBy = mobile ? "code" : $("sortBy").value;
 
       FILTERED = ITEMS.filter(it => {
         if (line && getLine(it) !== line) return false;
         if (machine && getMachine(it) !== machine) return false;
         if (em && String(it["ITEM_CODE_PART_NUMBER.Classify E/M"] || "").trim() !== em) return false;
-        if (onlyStock) {
+        if (!mobile && onlyStock) {
           const s1 = Number(it["OnHand S1.Onhand"] || 0);
           const r1 = Number(it["OnHand R1.Onhand"] || 0);
           if (s1 <= 0 && r1 <= 0) return false;
@@ -560,15 +606,40 @@
     function renderList() {
       const slice = FILTERED.slice(0, visibleCount);
       const container = $("viewContainer");
-      $("resultInfo").textContent = `Hiển thị ${fmt(slice.length)} / ${fmt(FILTERED.length)} vật tư`;
+      const mobileList = $("mobileStockList");
+      $("resultInfo").textContent = `${fmt(FILTERED.length)} vật tư (đang hiện ${fmt(slice.length)})`;
 
       if (!slice.length) {
-        container.className = "";
         container.innerHTML = `<div class="kpi" style="text-align:center;color:var(--muted);">Không tìm thấy vật tư phù hợp.</div>`;
+        mobileList.innerHTML = `<div class="kpi" style="text-align:center;color:var(--muted);">Không tìm thấy vật tư phù hợp.</div>`;
         $("pager").hidden = true;
         return;
       }
 
+      // Render mobile stock-only compact list
+      mobileList.innerHTML = slice.map((it, i) => {
+        const s1 = Number(it["OnHand S1.Onhand"] || 0);
+        const r1 = Number(it["OnHand R1.Onhand"] || 0);
+        const uom = it["Base Unit of Measure"] || "";
+        return `
+          <div class="m-row" data-idx="${i}">
+            <div class="m-row-top">
+              <span class="code">${it["Item Code"] || ""}</span>
+              <span class="pn">P/N: ${it["Part Number"] || "—"}</span>
+            </div>
+            <div class="m-desc">${it["Long Text VI"] || it["Long Text EN"] || ""}</div>
+            <div class="m-stock-bar">
+              <span class="m-chip ${s1 > 0 ? "ok" : "zero"}">Tồn S1: ${fmt(s1)} ${uom}</span>
+              <span class="m-chip ${r1 > 0 ? "ok" : "zero"}">Tồn R1: ${fmt(r1)} ${uom}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+      mobileList.querySelectorAll(".m-row").forEach(el => {
+        el.onclick = () => openDetail(slice[Number(el.dataset.idx)]);
+      });
+
+      // Render desktop table/card
       if (viewMode === "table") {
         const activeCols = TABLE_COLUMNS.filter(c => visibleCols.includes(c.key));
         container.className = "table-wrap";
@@ -670,6 +741,12 @@
     $("q").addEventListener("input", () => { clearTimeout(debounceTimer); debounceTimer = setTimeout(applyFilterAndSort, 120); });
     $("fLine").addEventListener("change", () => { syncMachineOptions(""); applyFilterAndSort(); });
     [$("fMachine"), $("fEM"), $("sortBy")].forEach(el => el.addEventListener("change", applyFilterAndSort));
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(applyFilterAndSort, 150);
+    });
 
     renderColChips();
 
