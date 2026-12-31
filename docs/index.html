@@ -520,6 +520,7 @@
     let IMAGE_MANIFEST = {};
     let onlyStock = false, viewMode = "table", activeItem = null;
     let visibleCols = loadVisibleCols();
+    let autoLoadObserver = null;
 
     const $ = (id) => document.getElementById(id);
     const dlg = $("dlg");
@@ -797,6 +798,20 @@
 
       $("pager").hidden = visibleCount >= FILTERED.length;
       $("btnMore").textContent = `Xem thêm (${fmt(FILTERED.length - visibleCount)} còn lại)`;
+      setupAutoLoad();
+    }
+
+    function setupAutoLoad() {
+      autoLoadObserver?.disconnect();
+      const pager = $("pager");
+      if (pager.hidden || !("IntersectionObserver" in window)) return;
+      autoLoadObserver = new IntersectionObserver(entries => {
+        if (!entries[0]?.isIntersecting) return;
+        if (visibleCount >= FILTERED.length) return;
+        visibleCount += PAGE_SIZE;
+        renderList();
+      }, { rootMargin: "300px 0px" });
+      autoLoadObserver.observe(pager);
     }
 
     function openDetail(it) {
