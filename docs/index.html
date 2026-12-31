@@ -205,6 +205,8 @@
     }
     td.wide { min-width: 180px; }
     td.pn-cell { min-width: 130px; }
+    td.uom-cell { width: 72px; min-width: 72px; max-width: 72px; white-space: nowrap; }
+    td.stock-cell { width: 90px; min-width: 90px; max-width: 90px; white-space: nowrap; text-align: right; }
     th {
       position: sticky; top: 0; z-index: 5; background: var(--surface-2);
       font-size: max(11px, calc(11.5px * var(--ui-scale))); color: var(--muted); font-weight: 700; white-space: nowrap;
@@ -612,9 +614,9 @@
         case "line": return `<td>${getLine(it)}</td>`;
         case "machine": return `<td>${getMachine(it)}</td>`;
         case "em": return `<td>${it["ITEM_CODE_PART_NUMBER.Classify E/M"] || ""}</td>`;
-        case "uom": return `<td>${it["Base Unit of Measure"] || ""}</td>`;
-        case "s1": return `<td class="num ${s1 > 0 ? "stock-ok" : "stock-zero"}">${fmt(s1)}</td>`;
-        case "r1": return `<td class="num ${r1 > 0 ? "stock-ok" : "stock-zero"}">${fmt(r1)}</td>`;
+        case "uom": return `<td class="uom-cell">${it["Base Unit of Measure"] || ""}</td>`;
+        case "s1": return `<td class="stock-cell num ${s1 > 0 ? "stock-ok" : "stock-zero"}">${fmt(s1)}</td>`;
+        case "r1": return `<td class="stock-cell num ${r1 > 0 ? "stock-ok" : "stock-zero"}">${fmt(r1)}</td>`;
         case "catalog": return `<td>${it["E&M Catalog"] || ""}</td>`;
         case "commodity": return `<td>${it["Commodity level 3"] || ""}</td>`;
         default: return "<td></td>";
