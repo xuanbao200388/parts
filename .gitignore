@@ -1,0 +1,5 @@
+Query_Master Item Code.xlsx
+sync.log
+__pycache__/
+*.pyc
+.venv/

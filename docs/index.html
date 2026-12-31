@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tra cứu Vật tư — QNP Inventory</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #0f4c81;
+      --primary-soft: #e0f2fe;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, .06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, .96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 16px;
+    }
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #0f4c81, #0284c7);
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    /* Filters */
+    .filters {
+      display: grid;
+      grid-template-columns: minmax(240px, 2.2fr) repeat(3, minmax(150px, 1fr)) auto auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    input, select, button {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(15, 76, 129, .2);
+      border-color: var(--primary);
+    }
+    button { cursor: pointer; font-weight: 600; white-space: nowrap; }
+    button:hover { background: var(--surface-2); }
+    button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.ghost { color: var(--muted); }
+
+    /* Container */
+    main {
+      max-width: 1480px;
+      margin: 14px auto 40px;
+      padding: 0 16px;
+    }
+
+    /* KPI Summary */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); }
+    .seg button { border: none; border-radius: 0; height: 34px; padding: 0 12px; font-size: 12.5px; }
+    .seg button.active { background: var(--primary); color: #fff; }
+
+    /* Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: border-color .15s, transform .15s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .code { font-weight: 700; color: var(--primary); font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pn { font-size: 12px; color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .title { font-weight: 600; font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.zero { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      max-height: 70vh;
+      overflow: auto;
+      box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--surface-2);
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: inset 0 -1px 0 var(--line);
+    }
+    tr:hover td { background: #f8fafc; cursor: pointer; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stock-ok { color: var(--ok-text); font-weight: 700; }
+    .stock-zero { color: var(--muted); }
+
+    /* Footer / Pagination */
+    .pager {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Dialog */
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      max-width: 720px;
+      width: 94%;
+      padding: 0;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .25);
+      overflow: hidden;
+    }
+    .dlg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+    .dlg-actions { display: flex; gap: 8px; }
+    .dlg-body { padding: 16px 18px; max-height: 75vh; overflow: auto; }
+    .kv { display: grid; grid-template-columns: 240px 1fr; gap: 8px 14px; font-size: 13px; }
+    .kv div:nth-child(odd) { color: var(--muted); font-weight: 500; }
+    .kv div:nth-child(even) { word-break: break-word; }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .filters { grid-template-columns: 1fr 1fr 1fr; }
+      .filters input { grid-column: 1 / -1; }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filters { grid-template-columns: 1fr 1fr; }
+      .kv { grid-template-columns: 1fr; gap: 2px 0; }
+      .kv div:nth-child(odd) { margin-top: 8px; font-size: 11.5px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-dot"></div>
+          <h1>Tra cứu Vật tư</h1>
+        </div>
+        <div class="status-group">
+          <span class="pill" id="pillTotal">Đang tải...</span>
+          <span class="pill" id="pillUpdated">Cập nhật: --</span>
+        </div>
+      </div>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Tìm Item Code, Part Number, tên VI/EN, hãng, Asset Line/Machine..." autocomplete="off" />
+        <select id="fLine"><option value="">Tất cả Asset Line</option></select>
+        <select id="fMachine"><option value="">Tất cả Asset Machine</option></select>
+        <select id="fEM"><option value="">Tất cả E/M</option></select>
+        <button id="fStock" type="button">Còn tồn S1/R1</button>
+        <button id="fReset" class="ghost" type="button">Xóa lọc</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid" aria-label="Tổng hợp vật tư">
+      <div class="kpi">
+        <div class="kpi-label">Vật tư (đang lọc)</div>
+        <div class="kpi-value" id="kpiFiltered">0</div>
+        <div class="kpi-sub" id="kpiShare">0% tổng kho</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Còn tồn S1</div>
+        <div class="kpi-value" id="kpiS1Count">0</div>
+        <div class="kpi-sub" id="kpiS1Qty">Tổng SL: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Còn tồn R1</div>
+        <div class="kpi-value" id="kpiR1Count">0</div>
+        <div class="kpi-sub" id="kpiR1Qty">Tổng SL: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Hết tồn cả 2 kho</div>
+        <div class="kpi-value" id="kpiZero">0</div>
+        <div class="kpi-sub">S1 = 0 và R1 = 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Top Hãng / Asset Line</div>
+        <div class="kpi-value" id="kpiTopMfr" style="font-size:17px;">--</div>
+        <div class="kpi-sub" id="kpiTopLine">Asset Line: --</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div id="resultInfo">Đang nạp dữ liệu...</div>
+      <div class="toolbar-right">
+        <select id="sortBy" style="height:34px;font-size:12.5px;">
+          <option value="code">Sắp xếp: Item Code</option>
+          <option value="s1_desc">Tồn S1 giảm dần</option>
+          <option value="r1_desc">Tồn R1 giảm dần</option>
+          <option value="total_desc">Tổng S1+R1 giảm dần</option>
+        </select>
+        <div class="seg" role="group" aria-label="Chế độ hiển thị">
+          <button id="viewTable" class="active" type="button">Bảng</button>
+          <button id="viewCard" type="button">Thẻ</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewContainer" class="table-wrap"></div>
+
+    <div class="pager" id="pager" hidden>
+      <button id="btnMore" type="button">Xem thêm vật tư</button>
+    </div>
+  </main>
+
+  <dialog id="dlg">
+    <div class="dlg-head">
+      <strong id="dlgTitle"></strong>
+      <div class="dlg-actions">
+        <button id="btnCopyCode" type="button" style="height:32px;font-size:12px;">Copy Code</button>
+        <button id="btnCopyPN" type="button" style="height:32px;font-size:12px;">Copy P/N</button>
+        <button type="button" onclick="dlg.close()" style="height:32px;font-size:12px;">Đóng</button>
+      </div>
+    </div>
+    <div class="dlg-body">
+      <div class="kv" id="dlgBody"></div>
+    </div>
+  </dialog>
+
+  <script>
+    const PAGE_SIZE = 100;
+    const fold = (s) => (s || "")
+      .replace(/đ/g, "d").replace(/Đ/g, "D")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    const fmt = (n) => Number(n || 0).toLocaleString("vi-VN");
+    const getLine = (it) => String(it["Asset Line Description"] ?? it["SPVB Spare Production line"] ?? "").trim();
+    const getMachine = (it) => String(it["Asset Machine Description"] ?? it["SPVB Spare Part Machine"] ?? "").trim();
+
+    let ITEMS = [];
+    let FILTERED = [];
+    let visibleCount = PAGE_SIZE;
+    let onlyStock = false;
+    let viewMode = "table";
+    let activeItem = null;
+
+    const $ = (id) => document.getElementById(id);
+    const dlg = $("dlg");
+
+    function fillSelect(el, values) {
+      const prev = el.value;
+      el.length = 1;
+      [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi")).forEach(v => {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = v;
+        el.appendChild(o);
+      });
+      if ([...el.options].some(o => o.value === prev)) el.value = prev;
+    }
+
+    function computeKPIs(rows) {
+      const totalAll = ITEMS.length || 1;
+      let s1Count = 0, r1Count = 0, zeroCount = 0, s1Sum = 0, r1Sum = 0;
+      const mfrMap = new Map(), lineMap = new Map();
+
+      for (const it of rows) {
+        const s1 = Number(it["OnHand S1.Onhand"] || 0);
+        const r1 = Number(it["OnHand R1.Onhand"] || 0);
+        if (s1 > 0) { s1Count++; s1Sum += s1; }
+        if (r1 > 0) { r1Count++; r1Sum += r1; }
+        if (s1 <= 0 && r1 <= 0) zeroCount++;
+
+        const mfr = String(it["Manufacture"] || "").trim();
+        if (mfr) mfrMap.set(mfr, (mfrMap.get(mfr) || 0) + 1);
+        const line = getLine(it);
+        if (line) lineMap.set(line, (lineMap.get(line) || 0) + 1);
+      }
+
+      const topMfr = [...mfrMap.entries()].sort((a, b) => b[1] - a[1])[0];
+      const topLine = [...lineMap.entries()].sort((a, b) => b[1] - a[1])[0];
+
+      $("kpiFiltered").textContent = fmt(rows.length);
+      $("kpiShare").textContent = `${((rows.length / totalAll) * 100).toFixed(1)}% của ${fmt(ITEMS.length)} mã`;
+      $("kpiS1Count").textContent = fmt(s1Count);
+      $("kpiS1Qty").textContent = `Tổng SL: ${fmt(s1Sum)}`;
+      $("kpiR1Count").textContent = fmt(r1Count);
+      $("kpiR1Qty").textContent = `Tổng SL: ${fmt(r1Sum)}`;
+      $("kpiZero").textContent = fmt(zeroCount);
+      $("kpiTopMfr").textContent = topMfr ? `${topMfr[0]} (${fmt(topMfr[1])})` : "--";
+      $("kpiTopLine").textContent = topLine ? `Line: ${topLine[0]} (${fmt(topLine[1])})` : "Asset Line: --";
+    }
+
+    function applyFilterAndSort() {
+      const kw = fold($("q").value.trim());
+      const line = $("fLine").value;
+      const machine = $("fMachine").value;
+      const em = $("fEM").value;
+      const sortBy = $("sortBy").value;
+
+      FILTERED = ITEMS.filter(it => {
+        if (line && getLine(it) !== line) return false;
+        if (machine && getMachine(it) !== machine) return false;
+        if (em && String(it["ITEM_CODE_PART_NUMBER.Classify E/M"] || "").trim() !== em) return false;
+        if (onlyStock) {
+          const s1 = Number(it["OnHand S1.Onhand"] || 0);
+          const r1 = Number(it["OnHand R1.Onhand"] || 0);
+          if (s1 <= 0 && r1 <= 0) return false;
+        }
+        if (kw) {
+          const hay = it._search || fold([
+            it["Item Code"], it["Part Number"], it["Long Text VI"], it["Long Text EN"],
+            it["Manufacture"], getLine(it), getMachine(it), it["E&M Catalog"]
+          ].join(" "));
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      if (sortBy === "s1_desc") {
+        FILTERED.sort((a, b) => Number(b["OnHand S1.Onhand"] || 0) - Number(a["OnHand S1.Onhand"] || 0));
+      } else if (sortBy === "r1_desc") {
+        FILTERED.sort((a, b) => Number(b["OnHand R1.Onhand"] || 0) - Number(a["OnHand R1.Onhand"] || 0));
+      } else if (sortBy === "total_desc") {
+        FILTERED.sort((a, b) =>
+          (Number(b["OnHand S1.Onhand"] || 0) + Number(b["OnHand R1.Onhand"] || 0)) -
+          (Number(a["OnHand S1.Onhand"] || 0) + Number(a["OnHand R1.Onhand"] || 0))
+        );
+      } else {
+        FILTERED.sort((a, b) => String(a["Item Code"] || "").localeCompare(String(b["Item Code"] || "")));
+      }
+
+      visibleCount = PAGE_SIZE;
+      computeKPIs(FILTERED);
+      renderList();
+    }
+
+    function renderList() {
+      const slice = FILTERED.slice(0, visibleCount);
+      const container = $("viewContainer");
+      $("resultInfo").textContent = `Hiển thị ${fmt(slice.length)} / ${fmt(FILTERED.length)} vật tư phù hợp`;
+
+      if (!slice.length) {
+        container.className = "";
+        container.innerHTML = `<div class="kpi" style="text-align:center;color:var(--muted);">Không tìm thấy vật tư phù hợp.</div>`;
+        $("pager").hidden = true;
+        return;
+      }
+
+      if (viewMode === "table") {
+        container.className = "table-wrap";
+        container.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Item Code</th>
+                <th>Part Number</th>
+                <th>Mô tả (VI / EN)</th>
+                <th>Hãng</th>
+                <th>Asset Line</th>
+                <th>Asset Machine</th>
+                <th>E/M</th>
+                <th>ĐVT</th>
+                <th class="num">S1</th>
+                <th class="num">R1</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${slice.map((it, i) => {
+                const s1 = Number(it["OnHand S1.Onhand"] || 0);
+                const r1 = Number(it["OnHand R1.Onhand"] || 0);
+                return `
+                  <tr data-idx="${i}">
+                    <td class="code">${it["Item Code"] || ""}</td>
+                    <td>${it["Part Number"] || ""}</td>
+                    <td>${it["Long Text VI"] || it["Long Text EN"] || ""}</td>
+                    <td>${it["Manufacture"] || ""}</td>
+                    <td>${getLine(it)}</td>
+                    <td>${getMachine(it)}</td>
+                    <td>${it["ITEM_CODE_PART_NUMBER.Classify E/M"] || ""}</td>
+                    <td>${it["Base Unit of Measure"] || ""}</td>
+                    <td class="num ${s1 > 0 ? "stock-ok" : "stock-zero"}">${fmt(s1)}</td>
+                    <td class="num ${r1 > 0 ? "stock-ok" : "stock-zero"}">${fmt(r1)}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        `;
+        container.querySelectorAll("tbody tr").forEach(el => {
+          el.onclick = () => openDetail(slice[Number(el.dataset.idx)]);
+        });
+      } else {
+        container.className = "grid";
+        container.innerHTML = slice.map((it, i) => {
+          const s1 = Number(it["OnHand S1.Onhand"] || 0);
+          const r1 = Number(it["OnHand R1.Onhand"] || 0);
+          const uom = it["Base Unit of Measure"] || "";
+          return `
+            <article class="card" data-idx="${i}">
+              <div class="card-top">
+                <span class="code">${it["Item Code"] || ""}</span>
+                <span class="pn" title="${it["Part Number"] || ""}">P/N: ${it["Part Number"] || "—"}</span>
+              </div>
+              <div class="title">${it["Long Text VI"] || it["Long Text EN"] || ""}</div>
+              <div class="sub">${it["Manufacture"] || "—"} · ${getLine(it) || "—"} / ${getMachine(it) || "—"}</div>
+              <div class="badges">
+                <span class="badge ${s1 > 0 ? "ok" : "zero"}">S1: ${fmt(s1)} ${uom}</span>
+                <span class="badge ${r1 > 0 ? "ok" : "zero"}">R1: ${fmt(r1)} ${uom}</span>
+              </div>
+            </article>
+          `;
+        }).join("");
+        container.querySelectorAll(".card").forEach(el => {
+          el.onclick = () => openDetail(slice[Number(el.dataset.idx)]);
+        });
+      }
+
+      $("pager").hidden = visibleCount >= FILTERED.length;
+      $("btnMore").textContent = `Xem thêm (${fmt(FILTERED.length - visibleCount)} còn lại)`;
+    }
+
+    function openDetail(it) {
+      activeItem = it;
+      $("dlgTitle").textContent = `${it["Item Code"] || ""} — ${it["Part Number"] || "Không có P/N"}`;
+      const keys = Object.keys(it).filter(k => k !== "_search");
+      $("dlgBody").innerHTML = keys
+        .map(k => `<div>${k}</div><div>${it[k] ?? ""}</div>`)
+        .join("");
+      dlg.showModal();
+    }
+
+    $("btnCopyCode").onclick = () => activeItem && navigator.clipboard?.writeText(String(activeItem["Item Code"] || ""));
+    $("btnCopyPN").onclick = () => activeItem && navigator.clipboard?.writeText(String(activeItem["Part Number"] || ""));
+    $("btnMore").onclick = () => { visibleCount += PAGE_SIZE; renderList(); };
+
+    $("viewTable").onclick = () => {
+      viewMode = "table";
+      $("viewTable").classList.add("active");
+      $("viewCard").classList.remove("active");
+      renderList();
+    };
+    $("viewCard").onclick = () => {
+      viewMode = "card";
+      $("viewCard").classList.add("active");
+      $("viewTable").classList.remove("active");
+      renderList();
+    };
+
+    $("fStock").onclick = () => { onlyStock = !onlyStock; $("fStock").classList.toggle("active", onlyStock); applyFilterAndSort(); };
+    $("fReset").onclick = () => {
+      $("q").value = ""; $("fLine").value = ""; $("fMachine").value = ""; $("fEM").value = ""; $("sortBy").value = "code";
+      onlyStock = false; $("fStock").classList.remove("active");
+      applyFilterAndSort();
+    };
+
+    let debounceTimer;
+    $("q").addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyFilterAndSort, 120);
+    });
+    [$("fLine"), $("fMachine"), $("fEM"), $("sortBy")].forEach(el => el.addEventListener("change", applyFilterAndSort));
+
+    (async function init() {
+      try {
+        const res = await fetch(`./parts.json?t=${Date.now()}`);
+        const data = await res.json();
+        ITEMS = Array.isArray(data.items) ? data.items : [];
+        fillSelect($("fLine"), ITEMS.map(getLine));
+        fillSelect($("fMachine"), ITEMS.map(getMachine));
+        fillSelect($("fEM"), ITEMS.map(x => String(x["ITEM_CODE_PART_NUMBER.Classify E/M"] || "").trim()));
+
+        $("pillTotal").textContent = `${fmt(ITEMS.length)} vật tư`;
+        const dt = data.generated_at ? new Date(data.generated_at).toLocaleString("vi-VN") : "--";
+        $("pillUpdated").textContent = `Cập nhật: ${dt}`;
+        applyFilterAndSort();
+      } catch (err) {
+        $("resultInfo").textContent = `Lỗi tải parts.json: ${err.message}`;
+      }
+    })();
+  </script>
+</body>
+</html>
