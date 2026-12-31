@@ -769,6 +769,7 @@
         container.querySelectorAll("tbody tr").forEach(el => {
           el.onclick = () => openDetail(slice[Number(el.dataset.idx)]);
         });
+        fitTableToView();
       } else {
         container.className = "grid";
         container.innerHTML = slice.map((it, i) => {
@@ -799,6 +800,33 @@
       $("pager").hidden = visibleCount >= FILTERED.length;
       $("btnMore").textContent = `Xem thêm (${fmt(FILTERED.length - visibleCount)} còn lại)`;
       setupAutoLoad();
+    }
+
+    function fitTableToView() {
+      const container = $("viewContainer");
+      const table = container.querySelector("table");
+      if (!table || viewMode !== "table") return;
+      table.style.transform = "";
+      table.style.transformOrigin = "";
+      table.style.width = "";
+      table.style.tableLayout = "";
+      table.style.whiteSpace = "";
+      table.style.marginBottom = "";
+      table.style.width = "max-content";
+      table.style.tableLayout = "auto";
+      table.style.whiteSpace = "nowrap";
+      const intrinsicWidth = table.scrollWidth;
+      const availableWidth = container.clientWidth - 2;
+      table.style.width = "";
+      table.style.tableLayout = "";
+      table.style.whiteSpace = "";
+      const scale = intrinsicWidth > availableWidth ? Math.max(0.35, availableWidth / intrinsicWidth) : 1;
+      if (scale >= 1) return;
+      table.style.width = `${100 / scale}%`;
+      table.style.tableLayout = "fixed";
+      table.style.transform = `scale(${scale})`;
+      table.style.transformOrigin = "top left";
+      table.style.marginBottom = `${table.offsetHeight * (scale - 1)}px`;
     }
 
     function setupAutoLoad() {
@@ -875,6 +903,7 @@
     let resizeTimer;
     const onViewportChange = () => {
       applyAdaptiveScale();
+      fitTableToView();
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(applyFilterAndSort, 150);
     };
