@@ -169,8 +169,14 @@
       cursor: pointer; display: flex; flex-direction: column; gap: 6px;
     }
     .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .card-image {
+      display: block; width: 100%; height: 110px; object-fit: contain;
+      background: var(--surface-2); border: 1px solid var(--line);
+      border-radius: 8px; margin-bottom: 8px;
+    }
     .code { font-weight: 700; color: var(--primary); font-size: calc(13.5px * var(--ui-scale)); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .pn { font-size: calc(12px * var(--ui-scale)); color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pn-thumb { width: 34px; height: 34px; object-fit: contain; vertical-align: middle; margin-right: 6px; background: #fff; }
     .title { font-weight: 600; font-size: calc(14px * var(--ui-scale)); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .sub { font-size: calc(12px * var(--ui-scale)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
@@ -209,6 +215,7 @@
       box-shadow: var(--shadow);
       cursor: pointer;
     }
+    .m-thumb { width: 48px; height: 48px; object-fit: contain; border-radius: 6px; background: #fff; margin-right: 8px; float: left; }
     .m-row-top {
       display: flex;
       justify-content: space-between;
@@ -254,6 +261,7 @@
     }
     .dlg-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .dlg-body { padding: 14px 16px; max-height: 75vh; overflow: auto; -webkit-overflow-scrolling: touch; }
+    .detail-image { display:block; max-width:320px; max-height:240px; object-fit:contain; margin:0 auto 12px; background:#fff; }
     .kv { display: grid; grid-template-columns: 230px 1fr; gap: 8px 14px; font-size: 13px; }
     .kv div:nth-child(odd) { color: var(--muted); font-weight: 500; }
     .kv div:nth-child(even) { word-break: break-word; }
@@ -455,6 +463,7 @@
       </div>
     </div>
     <div class="dlg-body">
+      <div id="dlgImage"></div>
       <div class="kv" id="dlgBody"></div>
     </div>
   </dialog>
@@ -508,11 +517,23 @@
     }
 
     let ITEMS = [], FILTERED = [], visibleCount = PAGE_SIZE;
+    let IMAGE_MANIFEST = {};
     let onlyStock = false, viewMode = "table", activeItem = null;
     let visibleCols = loadVisibleCols();
 
     const $ = (id) => document.getElementById(id);
     const dlg = $("dlg");
+    const escapeHTML = (s) => String(s ?? "")
+      .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+    const normalizePartNumber = (s) => String(s ?? "")
+      .replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    const imageFileFor = (pn) => IMAGE_MANIFEST[normalizePartNumber(pn)] || "";
+    const imageHtml = (pn, cls) => {
+      const file = imageFileFor(pn);
+      if (!file) return "";
+      return `<img class="${cls}" src="./images/${encodeURIComponent(file)}" alt="${escapeHTML(pn)}" loading="lazy" onerror="this.hidden=true">`;
+    };
 
     function showToast(msg) {
       const t = $("toast");
@@ -567,7 +588,10 @@
       const r1 = Number(it["OnHand R1.Onhand"] || 0);
       switch (key) {
         case "code": return `<td class="code">${it["Item Code"] || ""}</td>`;
-        case "pn": return `<td>${it["Part Number"] || ""}</td>`;
+        case "pn": {
+          const pn = it["Part Number"] || "";
+          return `<td>${imageHtml(pn, "pn-thumb")} ${pn}</td>`;
+        }
         case "desc": return `<td>${it["Long Text VI"] || it["Long Text EN"] || ""}</td>`;
         case "mfr": return `<td>${it["Manufacture"] || ""}</td>`;
         case "line": return `<td>${getLine(it)}</td>`;
@@ -710,6 +734,7 @@
         const uom = it["Base Unit of Measure"] || "";
         return `
           <div class="m-row" data-idx="${i}">
+            ${imageHtml(it["Part Number"], "m-thumb")}
             <div class="m-row-top">
               <span class="code">${it["Item Code"] || ""}</span>
               <span class="pn">P/N: ${it["Part Number"] || "—"}</span>
@@ -751,6 +776,7 @@
           const uom = it["Base Unit of Measure"] || "";
           return `
             <article class="card" data-idx="${i}">
+              ${imageHtml(it["Part Number"], "card-image")}
               <div class="card-top">
                 <span class="code">${it["Item Code"] || ""}</span>
                 <span class="pn" title="${it["Part Number"] || ""}">P/N: ${it["Part Number"] || "—"}</span>
@@ -776,6 +802,7 @@
     function openDetail(it) {
       activeItem = it;
       $("dlgTitle").textContent = `${it["Item Code"] || ""} — ${it["Part Number"] || "Không có P/N"}`;
+      $("dlgImage").innerHTML = imageHtml(it["Part Number"], "detail-image");
       const keys = Object.keys(it).filter(k => k !== "_search");
       $("dlgBody").innerHTML = keys.map(k => `<div>${k}</div><div>${it[k] ?? ""}</div>`).join("");
       dlg.showModal();
@@ -845,9 +872,17 @@
 
     (async function init() {
       try {
-        const res = await fetch(`./parts.json?t=${Date.now()}`);
-        const data = await res.json();
+        const [partsRes, manifestRes] = await Promise.all([
+          fetch(`./parts.json?t=${Date.now()}`),
+          fetch(`./image_manifest.json?t=${Date.now()}`)
+        ]);
+        if (!partsRes.ok) throw new Error(`HTTP ${partsRes.status}`);
+        const data = await partsRes.json();
         ITEMS = Array.isArray(data.items) ? data.items : [];
+        if (manifestRes.ok) {
+          const manifestData = await manifestRes.json();
+          IMAGE_MANIFEST = manifestData.images || {};
+        }
         fillSelect($("fLine"), ITEMS.map(getLine), $("fLine").value);
         syncMachineOptions($("fMachine").value);
         fillSelect($("fEM"), ITEMS.map(x => String(x["ITEM_CODE_PART_NUMBER.Classify E/M"] || "").trim()), $("fEM").value);
