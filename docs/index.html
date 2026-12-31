@@ -193,7 +193,7 @@
       border-radius: var(--radius); max-height: var(--table-max-h); overflow: auto;
       -webkit-overflow-scrolling: touch; box-shadow: var(--shadow);
     }
-    table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--ui-scale)); table-layout: fixed; }
+    table { width: 100%; border-collapse: collapse; font-size: max(12px, calc(13px * var(--ui-scale))); table-layout: fixed; }
     th, td {
       padding: calc(7px * var(--ui-scale)) calc(8px * var(--ui-scale));
       border-bottom: 1px solid var(--line); text-align: left; vertical-align: top;
@@ -207,7 +207,7 @@
     td.pn-cell { min-width: 130px; }
     th {
       position: sticky; top: 0; z-index: 5; background: var(--surface-2);
-      font-size: calc(11.5px * var(--ui-scale)); color: var(--muted); font-weight: 700; white-space: nowrap;
+      font-size: max(11px, calc(11.5px * var(--ui-scale))); color: var(--muted); font-weight: 700; white-space: nowrap;
       box-shadow: inset 0 -1px 0 var(--line);
     }
     tr:hover td { background: #f8fafc; cursor: pointer; }
@@ -839,11 +839,7 @@
       table.style.width = "";
       table.style.tableLayout = "";
       table.style.whiteSpace = "";
-      const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
-      const fittedScale = availableWidth / intrinsicWidth;
-      const scale = !coarsePointer && intrinsicWidth > availableWidth
-        ? fittedScale
-        : 1;
+      const scale = 1;
       if (scale >= 1) return;
       table.style.width = `${100 / scale}%`;
       table.style.tableLayout = "fixed";
