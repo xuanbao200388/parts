@@ -76,6 +76,7 @@
       margin-top: 10px;
     }
     .filter-drawer-toggle { display: none; }
+    .mobile-stock-filters { display: none; }
     input, select, button {
       min-height: 40px;
       padding: 0 11px;
@@ -268,7 +269,7 @@
       .filters .search-wrap { grid-column: 1 / -1; }
     }
 
-    /* Chế độ tối giản cho iPhone / màn hình nhỏ: chỉ tìm kiếm + tồn kho */
+    /* Chế độ tối giản cho iPhone / màn hình nhỏ: tìm kiếm + lọc tồn kho S1, R1 */
     @media (max-width: 700px) {
       h1 { font-size: 16px; }
       .status-group, .kpi-grid, .toolbar-right, .col-panel, .filters .collapsible-filter, .filter-drawer-toggle {
@@ -276,9 +277,26 @@
       }
       .filters {
         grid-template-columns: 1fr;
+        gap: 6px;
         margin-top: 8px;
       }
       .search-wrap { grid-column: 1 / -1; }
+      .mobile-stock-filters {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .mobile-stock-filters select {
+        min-height: 36px;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 0 8px;
+      }
+      .mobile-stock-filters select.has-filter {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
       .toolbar {
         margin-bottom: 8px;
         font-size: 12px;
@@ -317,6 +335,18 @@
         <div class="search-wrap">
           <input id="q" type="search" placeholder="Tìm Item Code, P/N, tên VI/EN, hãng, Line/Máy..." autocomplete="off" />
           <button id="btnToggleFilters" class="filter-drawer-toggle" type="button" aria-expanded="false">Bộ lọc</button>
+        </div>
+        <div class="mobile-stock-filters" aria-label="Lọc tồn kho S1 và R1">
+          <select id="mStockS1" aria-label="Lọc tồn kho S1">
+            <option value="all">Tồn S1: Tất cả</option>
+            <option value="gt0">Tồn S1: Có tồn (&gt; 0)</option>
+            <option value="eq0">Tồn S1: Hết (0)</option>
+          </select>
+          <select id="mStockR1" aria-label="Lọc tồn kho R1">
+            <option value="all">Tồn R1: Tất cả</option>
+            <option value="gt0">Tồn R1: Có tồn (&gt; 0)</option>
+            <option value="eq0">Tồn R1: Hết (0)</option>
+          </select>
         </div>
         <select id="fLine" class="collapsible-filter"><option value="">Tất cả Asset Line</option></select>
         <select id="fMachine" class="collapsible-filter"><option value="">Tất cả Asset Machine</option></select>
@@ -558,6 +588,12 @@
       $("kpiTopLine").textContent = topLine ? `Line: ${topLine[0]} (${fmt(topLine[1])})` : "Line: --";
     }
 
+    function matchStockFilter(val, mode) {
+      if (mode === "gt0") return val > 0;
+      if (mode === "eq0") return val <= 0;
+      return true;
+    }
+
     function applyFilterAndSort() {
       const kw = fold($("q").value.trim());
       const mobile = isMobileView();
@@ -565,14 +601,22 @@
       const machine = mobile ? "" : $("fMachine").value;
       const em = mobile ? "" : $("fEM").value;
       const sortBy = mobile ? "code" : $("sortBy").value;
+      const mS1 = $("mStockS1").value;
+      const mR1 = $("mStockR1").value;
+
+      $("mStockS1").classList.toggle("has-filter", mS1 !== "all");
+      $("mStockR1").classList.toggle("has-filter", mR1 !== "all");
 
       FILTERED = ITEMS.filter(it => {
         if (line && getLine(it) !== line) return false;
         if (machine && getMachine(it) !== machine) return false;
         if (em && String(it["ITEM_CODE_PART_NUMBER.Classify E/M"] || "").trim() !== em) return false;
-        if (!mobile && onlyStock) {
-          const s1 = Number(it["OnHand S1.Onhand"] || 0);
-          const r1 = Number(it["OnHand R1.Onhand"] || 0);
+        const s1 = Number(it["OnHand S1.Onhand"] || 0);
+        const r1 = Number(it["OnHand R1.Onhand"] || 0);
+        if (mobile) {
+          if (!matchStockFilter(s1, mS1)) return false;
+          if (!matchStockFilter(r1, mR1)) return false;
+        } else if (onlyStock) {
           if (s1 <= 0 && r1 <= 0) return false;
         }
         if (kw) {
@@ -732,6 +776,7 @@
     $("fStock").onclick = () => { onlyStock = !onlyStock; $("fStock").classList.toggle("active", onlyStock); applyFilterAndSort(); };
     $("fReset").onclick = () => {
       $("q").value = ""; $("fLine").value = ""; $("fEM").value = ""; $("sortBy").value = "code";
+      $("mStockS1").value = "all"; $("mStockR1").value = "all";
       onlyStock = false; $("fStock").classList.remove("active");
       syncMachineOptions("");
       applyFilterAndSort();
@@ -740,7 +785,7 @@
     let debounceTimer;
     $("q").addEventListener("input", () => { clearTimeout(debounceTimer); debounceTimer = setTimeout(applyFilterAndSort, 120); });
     $("fLine").addEventListener("change", () => { syncMachineOptions(""); applyFilterAndSort(); });
-    [$("fMachine"), $("fEM"), $("sortBy")].forEach(el => el.addEventListener("change", applyFilterAndSort));
+    [$("fMachine"), $("fEM"), $("sortBy"), $("mStockS1"), $("mStockR1")].forEach(el => el.addEventListener("change", applyFilterAndSort));
 
     let resizeTimer;
     window.addEventListener("resize", () => {
