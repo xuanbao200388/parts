@@ -193,8 +193,18 @@
       border-radius: var(--radius); max-height: var(--table-max-h); overflow: auto;
       -webkit-overflow-scrolling: touch; box-shadow: var(--shadow);
     }
-    table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--ui-scale)); }
-    th, td { padding: calc(9px * var(--ui-scale)) calc(11px * var(--ui-scale)); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--ui-scale)); table-layout: fixed; }
+    th, td {
+      padding: calc(7px * var(--ui-scale)) calc(8px * var(--ui-scale));
+      border-bottom: 1px solid var(--line); text-align: left; vertical-align: top;
+      min-width: 90px;
+    }
+    td {
+      height: 72px; max-height: 72px; overflow: hidden;
+      line-height: 1.25;
+    }
+    td.wide { min-width: 180px; }
+    td.pn-cell { min-width: 130px; }
     th {
       position: sticky; top: 0; z-index: 5; background: var(--surface-2);
       font-size: calc(11.5px * var(--ui-scale)); color: var(--muted); font-weight: 700; white-space: nowrap;
@@ -332,9 +342,10 @@
         margin-bottom: 8px;
         font-size: 12px;
       }
-      .table-wrap, .grid { display: none !important; }
+      .grid { display: none !important; }
+      .table-wrap { display: block !important; }
       .mobile-stock-list {
-        display: flex;
+        display: none !important;
         flex-direction: column;
         gap: 8px;
       }
@@ -348,6 +359,9 @@
     }
       /* Ô tìm kiếm chiếm trọn một hàng */
     @media (min-width: 701px) { .filters .search-wrap { grid-column: 1 / -1; } .search-wrap input { flex: 1; width: 100%; } }
+    @media (max-width: 1366px) and (pointer: coarse) {
+      table { min-width: 1500px; }
+    }
     @media (min-width: 1101px) { .filters { grid-template-columns: repeat(3, minmax(150px, 1fr)) auto auto; } }
 </style>
 </head>
@@ -591,9 +605,9 @@
         case "code": return `<td class="code">${it["Item Code"] || ""}</td>`;
         case "pn": {
           const pn = it["Part Number"] || "";
-          return `<td>${imageHtml(pn, "pn-thumb")} ${pn}</td>`;
+          return `<td class="pn-cell">${imageHtml(pn, "pn-thumb")} ${pn}</td>`;
         }
-        case "desc": return `<td>${it["Long Text VI"] || it["Long Text EN"] || ""}</td>`;
+        case "desc": return `<td class="wide">${it["Long Text VI"] || it["Long Text EN"] || ""}</td>`;
         case "mfr": return `<td>${it["Manufacture"] || ""}</td>`;
         case "line": return `<td>${getLine(it)}</td>`;
         case "machine": return `<td>${getMachine(it)}</td>`;
@@ -813,6 +827,10 @@
       table.style.tableLayout = "";
       table.style.whiteSpace = "";
       table.style.marginBottom = "";
+      table.querySelectorAll("td").forEach(td => {
+        td.style.height = "";
+        td.style.maxHeight = "";
+      });
       table.style.width = "max-content";
       table.style.tableLayout = "auto";
       table.style.whiteSpace = "nowrap";
@@ -821,8 +839,9 @@
       table.style.width = "";
       table.style.tableLayout = "";
       table.style.whiteSpace = "";
+      const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
       const fittedScale = availableWidth / intrinsicWidth;
-      const scale = intrinsicWidth > availableWidth && fittedScale >= 0.72
+      const scale = !coarsePointer && intrinsicWidth > availableWidth
         ? fittedScale
         : 1;
       if (scale >= 1) return;
@@ -831,6 +850,10 @@
       table.style.transform = `scale(${scale})`;
       table.style.transformOrigin = "top left";
       table.style.marginBottom = `${table.offsetHeight * (scale - 1)}px`;
+      table.querySelectorAll("td").forEach(td => {
+        td.style.height = `${72 / scale}px`;
+        td.style.maxHeight = `${72 / scale}px`;
+      });
       container.style.overflowX = "hidden";
     }
 
