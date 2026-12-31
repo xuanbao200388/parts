@@ -369,6 +369,41 @@
     @media (max-width: 1366px) and (pointer: coarse) {
       table { min-width: 1500px; }
     }
+    body { background: #eef2f7; }
+    header { background: linear-gradient(110deg, #0b1f3a, #164a80); border: 0; }
+    header h1, header .brand-row { color: #fff; }
+    main { max-width: 1600px; margin: 0 auto; }
+    .kpi { border: 0; border-top: 4px solid #2f6fb3; border-radius: 12px; box-shadow: 0 2px 10px #0b1f3a14; }
+    .kpi:nth-child(2) { border-top-color: #1f9d57; }
+    .kpi:nth-child(3) { border-top-color: #0f9aa8; }
+    .kpi:nth-child(4) { border-top-color: #d64545; }
+    .kpi:nth-child(5) { border-top-color: #e39b17; }
+    .kpi-value { font-size: calc(28px * var(--ui-scale)); }
+    #kpiTopMfr { font-size: 18px !important; }
+    .dash { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr; gap: 12px; margin: 12px 0; }
+    .panel { background: #fff; color: #14212e; border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 10px #0b1f3a14; min-width: 0; }
+    .panel h2 { margin: 0 0 10px; font-size: 14px; }
+    .donut-wrap { display: flex; align-items: center; gap: 20px; }
+    .donut {
+      width: 128px; height: 128px; flex: none; border-radius: 50%; display: grid; place-items: center;
+      font-size: 20px; background: radial-gradient(closest-side, #fff 68%, transparent 69%),
+      conic-gradient(#1f9d57 calc(var(--p) * 1%), #e5737f 0);
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+    .dot.ok { background: #1f9d57; }
+    .dot.no { background: #e5737f; }
+    .bar {
+      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 52px;
+      gap: 8px; align-items: center; width: 100%; border: 0; background: none;
+      color: inherit; padding: 3px 0; min-height: 26px; text-align: left;
+      font-size: 12px; cursor: pointer;
+    }
+    .bar span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .bar em { height: 8px; background: #e8eef5; border-radius: 4px; overflow: hidden; }
+    .bar em i { display: block; height: 100%; background: #2f6fb3; }
+    .bar b { text-align: right; }
+    .bar:hover span { text-decoration: underline; }
+    @media (max-width: 1000px) { .dash { grid-template-columns: 1fr; } }
     @media (min-width: 1101px) { .filters { grid-template-columns: repeat(3, minmax(150px, 1fr)) auto auto; } }
 </style>
 </head>
@@ -439,6 +474,11 @@
         <div class="kpi-value" id="kpiTopMfr" style="font-size:16px;">--</div>
         <div class="kpi-sub" id="kpiTopLine">Line: --</div>
       </div>
+    </section>
+    <section class="dash" aria-label="Biểu đồ tổng hợp">
+      <div class="panel" id="pStock"></div>
+      <div class="panel" id="pLine"></div>
+      <div class="panel" id="pMfr"></div>
     </section>
 
     <div class="toolbar">
@@ -645,6 +685,36 @@
       fillSelect($("fMachine"), source.map(getMachine), preferredMachine);
     }
 
+    function drawDash(total, zero, lines, mfrs) {
+      const pct = total ? (total - zero) / total * 100 : 0;
+      $("pStock").innerHTML = `<h2>Tình trạng tồn kho</h2>
+        <div class="donut-wrap">
+          <div class="donut" style="--p:${pct}"><b>${pct.toFixed(1)}%</b></div>
+          <div>
+            <p><i class="dot ok"></i>Còn tồn: <b>${fmt(total - zero)}</b></p>
+            <p><i class="dot no"></i>Hết tồn: <b>${fmt(zero)}</b></p>
+          </div>
+        </div>`;
+      const bars = (id, title, map, kind) => {
+        const top = [...map].sort((a, b) => b[1] - a[1]).slice(0, 6);
+        $(id).innerHTML = `<h2>${title}</h2>` + (top.map(([k, n]) =>
+          `<button type="button" class="bar" data-kind="${kind}" data-val="${escapeHTML(k)}" title="${escapeHTML(k)}">
+            <span>${escapeHTML(k)}</span><em><i style="width:${n / top[0][1] * 100}%"></i></em><b>${fmt(n)}</b>
+          </button>`).join("") || "<p>Không có dữ liệu</p>");
+      };
+      bars("pLine", "Top Asset Line theo số mã", lines, "line");
+      bars("pMfr", "Top hãng theo số mã", mfrs, "mfr");
+    }
+
+    document.addEventListener("click", ev => {
+      const bar = ev.target.closest(".bar");
+      if (!bar) return;
+      const line = bar.dataset.kind === "line";
+      const el = $(line ? "fLine" : "q");
+      el.value = bar.dataset.val;
+      el.dispatchEvent(new Event(line ? "change" : "input"));
+    });
+
     function computeKPIs(rows) {
       const totalAll = ITEMS.length || 1;
       let s1Count = 0, r1Count = 0, zeroCount = 0, s1Sum = 0, r1Sum = 0;
@@ -666,6 +736,7 @@
       const topMfr = [...mfrMap.entries()].sort((a, b) => b[1] - a[1])[0];
       const topLine = [...lineMap.entries()].sort((a, b) => b[1] - a[1])[0];
 
+      drawDash(rows.length, zeroCount, lineMap, mfrMap);
       $("kpiFiltered").textContent = fmt(rows.length);
       $("kpiShare").textContent = `${((rows.length / totalAll) * 100).toFixed(1)}% của ${fmt(ITEMS.length)} mã`;
       $("kpiS1Count").textContent = fmt(s1Count);
