@@ -193,20 +193,25 @@
       border-radius: var(--radius); max-height: var(--table-max-h); overflow: auto;
       -webkit-overflow-scrolling: touch; box-shadow: var(--shadow);
     }
-    table { width: 100%; border-collapse: collapse; font-size: max(12px, calc(13px * var(--ui-scale))); table-layout: fixed; }
+    table { width: 100%; border-collapse: collapse; font-size: max(12px, calc(13px * var(--ui-scale))); table-layout: auto; }
     th, td {
       padding: calc(7px * var(--ui-scale)) calc(8px * var(--ui-scale));
       border-bottom: 1px solid var(--line); text-align: left; vertical-align: top;
       min-width: 90px;
+      max-width: 260px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     td {
       height: 72px; max-height: 72px; overflow: hidden;
       line-height: 1.25;
     }
-    td.wide { min-width: 180px; }
-    td.pn-cell { min-width: 130px; }
+    td.wide { min-width: 180px; max-width: 360px; }
+    td.pn-cell { min-width: 130px; max-width: 220px; }
     td.uom-cell { width: 72px; min-width: 72px; max-width: 72px; white-space: nowrap; }
     td.stock-cell { width: 90px; min-width: 90px; max-width: 90px; white-space: nowrap; text-align: right; }
+    td.code-cell { width: 110px; min-width: 110px; max-width: 110px; white-space: nowrap; }
+    td.short-cell { width: 120px; min-width: 120px; max-width: 120px; }
     th {
       position: sticky; top: 0; z-index: 5; background: var(--surface-2);
       font-size: max(11px, calc(11.5px * var(--ui-scale))); color: var(--muted); font-weight: 700; white-space: nowrap;
@@ -604,21 +609,21 @@
       const s1 = Number(it["OnHand S1.Onhand"] || 0);
       const r1 = Number(it["OnHand R1.Onhand"] || 0);
       switch (key) {
-        case "code": return `<td class="code">${it["Item Code"] || ""}</td>`;
+        case "code": return `<td class="code code-cell">${it["Item Code"] || ""}</td>`;
         case "pn": {
           const pn = it["Part Number"] || "";
           return `<td class="pn-cell">${imageHtml(pn, "pn-thumb")} ${pn}</td>`;
         }
         case "desc": return `<td class="wide">${it["Long Text VI"] || it["Long Text EN"] || ""}</td>`;
-        case "mfr": return `<td>${it["Manufacture"] || ""}</td>`;
-        case "line": return `<td>${getLine(it)}</td>`;
-        case "machine": return `<td>${getMachine(it)}</td>`;
-        case "em": return `<td>${it["ITEM_CODE_PART_NUMBER.Classify E/M"] || ""}</td>`;
+        case "mfr": return `<td class="short-cell">${it["Manufacture"] || ""}</td>`;
+        case "line": return `<td class="short-cell">${getLine(it)}</td>`;
+        case "machine": return `<td class="short-cell">${getMachine(it)}</td>`;
+        case "em": return `<td class="short-cell">${it["ITEM_CODE_PART_NUMBER.Classify E/M"] || ""}</td>`;
         case "uom": return `<td class="uom-cell">${it["Base Unit of Measure"] || ""}</td>`;
         case "s1": return `<td class="stock-cell num ${s1 > 0 ? "stock-ok" : "stock-zero"}">${fmt(s1)}</td>`;
         case "r1": return `<td class="stock-cell num ${r1 > 0 ? "stock-ok" : "stock-zero"}">${fmt(r1)}</td>`;
-        case "catalog": return `<td>${it["E&M Catalog"] || ""}</td>`;
-        case "commodity": return `<td>${it["Commodity level 3"] || ""}</td>`;
+        case "catalog": return `<td class="short-cell">${it["E&M Catalog"] || ""}</td>`;
+        case "commodity": return `<td class="short-cell">${it["Commodity level 3"] || ""}</td>`;
         default: return "<td></td>";
       }
     }
@@ -844,7 +849,7 @@
       const scale = 1;
       if (scale >= 1) return;
       table.style.width = `${100 / scale}%`;
-      table.style.tableLayout = "fixed";
+      table.style.tableLayout = "auto";
       table.style.transform = `scale(${scale})`;
       table.style.transformOrigin = "top left";
       table.style.marginBottom = `${table.offsetHeight * (scale - 1)}px`;
