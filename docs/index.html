@@ -218,6 +218,10 @@
       box-shadow: inset 0 -1px 0 var(--line);
     }
     tr:hover td { background: #f8fafc; cursor: pointer; }
+    tbody tr {
+      content-visibility: auto;
+      contain-intrinsic-size: 72px;
+    }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .stock-ok { color: var(--ok-text); font-weight: 700; }
     .stock-zero { color: var(--muted); }
@@ -532,7 +536,7 @@
   <div class="toast" id="toast">Đã sao chép</div>
 
   <script>
-    const PAGE_SIZE = 100;
+    const PAGE_SIZE = 50;
     const COL_STORAGE_KEY = "qnp_parts_visible_cols_v1";
     const MOBILE_BREAKPOINT = 700;
 
@@ -861,7 +865,6 @@
         container.querySelectorAll("tbody tr").forEach(el => {
           el.onclick = () => openDetail(slice[Number(el.dataset.idx)]);
         });
-        fitTableToView();
       } else {
         container.className = "grid";
         container.innerHTML = slice.map((it, i) => {
@@ -892,43 +895,6 @@
       $("pager").hidden = visibleCount >= FILTERED.length;
       $("btnMore").textContent = `Xem thêm (${fmt(FILTERED.length - visibleCount)} còn lại)`;
       setupAutoLoad();
-    }
-
-    function fitTableToView() {
-      const container = $("viewContainer");
-      const table = container.querySelector("table");
-      if (!table || viewMode !== "table") return;
-      container.style.overflowX = "auto";
-      table.style.transform = "";
-      table.style.transformOrigin = "";
-      table.style.width = "";
-      table.style.tableLayout = "";
-      table.style.whiteSpace = "";
-      table.style.marginBottom = "";
-      table.querySelectorAll("td").forEach(td => {
-        td.style.height = "";
-        td.style.maxHeight = "";
-      });
-      table.style.width = "max-content";
-      table.style.tableLayout = "auto";
-      table.style.whiteSpace = "nowrap";
-      const intrinsicWidth = table.scrollWidth;
-      const availableWidth = container.clientWidth - 2;
-      table.style.width = "";
-      table.style.tableLayout = "";
-      table.style.whiteSpace = "";
-      const scale = 1;
-      if (scale >= 1) return;
-      table.style.width = `${100 / scale}%`;
-      table.style.tableLayout = "auto";
-      table.style.transform = `scale(${scale})`;
-      table.style.transformOrigin = "top left";
-      table.style.marginBottom = `${table.offsetHeight * (scale - 1)}px`;
-      table.querySelectorAll("td").forEach(td => {
-        td.style.height = `${72 / scale}px`;
-        td.style.maxHeight = `${72 / scale}px`;
-      });
-      container.style.overflowX = "hidden";
     }
 
     function setupAutoLoad() {
@@ -1005,7 +971,6 @@
     let resizeTimer;
     const onViewportChange = () => {
       applyAdaptiveScale();
-      fitTableToView();
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(applyFilterAndSort, 150);
     };
